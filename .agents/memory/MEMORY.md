@@ -1,1 +1,2 @@
 - [Artifact build environment](artifact-build-env.md) — root web builds need explicit PORT and BASE_PATH outside managed workflows.
+- [Auth preview session](auth-preview-session.md) — proxied previews need a tab token fallback alongside the secure cookie.

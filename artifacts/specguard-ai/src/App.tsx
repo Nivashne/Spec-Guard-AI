@@ -12,13 +12,19 @@ import {
   getGetProjectQueryKey, getGetProjectSummaryQueryKey, getGetProjectsQueryKey,
   useCreateAnalysis, useCreateDocument, useCreateProject, useGetAnalyses,
   useGetCurrentUser, useGetDocuments, useGetProject, useGetProjectSummary,
-  useGetProjects, useLogin, useRegister,
+  useGetProjects, useLogin, useRegister, setAuthTokenGetter,
 } from '@workspace/api-client-react';
 import type { Analysis, Document, Finding, Project, ProjectSummary } from '@workspace/api-client-react';
 import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams } from 'wouter';
 
 const queryClient = new QueryClient();
 const cx = (...items: Array<string | false | undefined>) => items.filter(Boolean).join(' ');
+const SESSION_TOKEN_KEY = 'specguard_session_token';
+
+setAuthTokenGetter(() => {
+  if (typeof window === 'undefined') return null;
+  return window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+});
 
 function Mark({ small = false }: { small?: boolean }) {
   return <div className={cx('flex items-center gap-2.5', small && 'scale-90 origin-left')}>
@@ -67,7 +73,7 @@ function Sidebar({ user, project }: { user?: { name: string; initials: string };
       <div className="mt-10 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-sidebar-foreground/45">Workspace</div>
       <nav className="mt-2 space-y-1">{links.map((item) => { const active = item.href === '/' ? loc === '/' : loc === item.href || loc.startsWith(`${item.href}/`); const Icon = item.icon; return <Link data-testid={`link-nav-${item.label.toLowerCase().replaceAll(' ', '-')}`} key={item.href} href={item.href} onClick={() => setOpen(false)} className={cx('group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors', active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/65 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground')}><Icon className={cx('h-4 w-4', active && 'text-accent')} /><span>{item.label}</span>{active && <ChevronRight className="ml-auto h-3.5 w-3.5 text-accent" />}</Link>; })}</nav>
       {project && <div className="mt-8 border-t border-sidebar-border pt-5"><div className="px-3 text-[10px] font-bold uppercase tracking-[.16em] text-sidebar-foreground/45">Active project</div><div className="mt-2 rounded-lg bg-sidebar-accent/65 p-3"><div className="flex items-center gap-2"><span className="grid h-6 w-6 place-items-center rounded bg-accent/15 text-[10px] font-bold text-accent">{project.name.slice(0, 2).toUpperCase()}</span><span className="truncate text-xs font-semibold text-sidebar-foreground">{project.name}</span></div><div className="mt-3 flex items-center justify-between text-[10px] text-sidebar-foreground/50"><span>{project.documentCount} sources</span><span>Risk {project.riskScore}</span></div></div></div>}
-      <div className="mt-auto border-t border-sidebar-border pt-4"><div className="flex items-center gap-2.5 rounded-lg px-3 py-2"><div className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[10px] font-bold text-primary">{user?.initials ?? '??'}</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-sidebar-foreground">{user?.name ?? 'Workspace member'}</p><p className="truncate text-[10px] text-sidebar-foreground/45">Engineering team</p></div><button data-testid="button-logout" title="Sign out" onClick={() => { document.cookie = 'specguard_token=; Max-Age=0; path=/'; qc.clear(); window.location.href = '/login'; }} className="ml-auto text-sidebar-foreground/50 hover:text-sidebar-foreground"><LogOut className="h-3.5 w-3.5" /></button></div></div>
+       <div className="mt-auto border-t border-sidebar-border pt-4"><div className="flex items-center gap-2.5 rounded-lg px-3 py-2"><div className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[10px] font-bold text-primary">{user?.initials ?? '??'}</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-sidebar-foreground">{user?.name ?? 'Workspace member'}</p><p className="truncate text-[10px] text-sidebar-foreground/45">Engineering team</p></div><button data-testid="button-logout" title="Sign out" onClick={() => { document.cookie = 'specguard_token=; Max-Age=0; path=/'; window.sessionStorage.removeItem(SESSION_TOKEN_KEY); qc.clear(); window.location.href = '/login'; }} className="ml-auto text-sidebar-foreground/50 hover:text-sidebar-foreground"><LogOut className="h-3.5 w-3.5" /></button></div></div>
     </aside></>;
 }
 
@@ -88,7 +94,12 @@ function Login() {
   const login = useLogin();
   const register = useRegister();
   const pending = login.isPending || register.isPending;
-  const submit = (e: React.FormEvent) => { e.preventDefault(); if (mode === 'login') login.mutate({ data: { email: form.email, password: form.password } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }); setLocation('/'); } }); else register.mutate({ data: form }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }); setLocation('/'); } }); };
+  const completeAuth = (session: { token: string; user: { id: string; email: string; name: string; initials: string } }) => {
+    window.sessionStorage.setItem(SESSION_TOKEN_KEY, session.token);
+    qc.setQueryData(getGetCurrentUserQueryKey(), session.user);
+    setLocation('/');
+  };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); if (mode === 'login') login.mutate({ data: { email: form.email, password: form.password } }, { onSuccess: completeAuth }); else register.mutate({ data: form }, { onSuccess: completeAuth }); };
   return <div className="grid min-h-[100dvh] bg-sidebar lg:grid-cols-[1fr_1.08fr]"><section className="relative hidden overflow-hidden p-12 lg:flex lg:flex-col"><Mark /><div className="relative z-10 mt-auto max-w-lg pb-7"><div className="mono mb-5 text-[10px] uppercase tracking-[.18em] text-accent">Requirements intelligence / 01</div><h1 className="display text-6xl font-semibold leading-[.98] tracking-[-.07em] text-sidebar-foreground">Find the logic<br /><span className="text-accent">between the lines.</span></h1><p className="mt-6 max-w-md text-sm leading-6 text-sidebar-foreground/60">SPECguard turns scattered software documents into a living map of requirements, contradictions, dependencies, and risk.</p></div><div className="absolute -right-16 top-24 h-72 w-72 rounded-full border border-accent/20" /><div className="absolute -right-3 top-36 h-48 w-48 rounded-full border border-accent/15" /><div className="absolute bottom-[-120px] left-[-90px] h-[330px] w-[330px] rounded-full border border-sidebar-border" /><div className="absolute right-24 top-48 h-1.5 w-1.5 rounded-full bg-accent" /></section><section className="flex items-center justify-center bg-background p-6 sm:p-12"><div className="w-full max-w-[390px] animate-rise"><div className="mb-10 lg:hidden"><Mark small /></div><div className="mb-8"><p className="mono text-[10px] font-bold uppercase tracking-[.15em] text-muted-foreground">Secure workspace</p><h2 className="display mt-3 text-3xl font-semibold tracking-[-.06em]">{mode === 'login' ? 'Welcome back.' : 'Start seeing clearly.'}</h2><p className="mt-2 text-sm text-muted-foreground">{mode === 'login' ? 'Sign in to your requirements workspace.' : 'Create an account for your engineering team.'}</p></div><form onSubmit={submit} className="space-y-4">{mode === 'register' && <label className="block text-xs font-semibold">Full name<input data-testid="input-name" autoComplete="name" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="mt-2 h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus:border-primary" placeholder="Mara Chen" /></label>}<label className="block text-xs font-semibold">Work email<input data-testid="input-email" autoComplete="email" required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="mt-2 h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus:border-primary" placeholder="you@company.com" /></label><label className="block text-xs font-semibold">Password<input data-testid="input-password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={8} type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className="mt-2 h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus:border-primary" placeholder="8+ characters" /></label>{(login.error || register.error) && <p data-testid="status-auth-error" className="text-xs text-destructive">That did not work. Check your details and try again.</p>}<button data-testid="button-auth-submit" disabled={pending} className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-60">{pending && <Loader2 className="h-4 w-4 animate-spin" />}{mode === 'login' ? 'Sign in to SPECguard' : 'Create workspace'}</button></form><button data-testid="button-toggle-auth" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-6 w-full text-center text-xs text-muted-foreground hover:text-foreground">{mode === 'login' ? 'New to SPECguard? Create an account' : 'Already have an account? Sign in'}</button><div className="mt-10 flex items-center justify-center gap-2 text-[10px] text-muted-foreground"><LockKeyhole className="h-3 w-3" /> Your documents stay private to your workspace</div></div></section></div>;
 }
 
@@ -170,9 +181,9 @@ function HistoryPage({ analyses, loading, error, retry }: { analyses?: Analysis[
 }
 
 function AppRouter() {
-  const { data: user, isLoading, isError } = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false } });
+  const { data: user, isLoading } = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false } });
   if (isLoading) return <Loading label="Connecting to workspace" />;
-  return <Switch><Route path="/login" component={Login} /><Route path="/">{user && !isError ? <Dashboard /> : <Login />}</Route><Route path="/projects/:projectId/documents"><ProjectPage section="documents" /></Route><Route path="/projects/:projectId/findings"><ProjectPage section="findings" /></Route><Route path="/projects/:projectId/history"><ProjectPage section="history" /></Route><Route path="/projects/:projectId"><ProjectPage /></Route><Route component={() => <div className="p-10">Not found</div>} /></Switch>;
+  return <Switch><Route path="/login" component={Login} /><Route path="/">{user ? <Dashboard /> : <Login />}</Route><Route path="/projects/:projectId/documents"><ProjectPage section="documents" /></Route><Route path="/projects/:projectId/findings"><ProjectPage section="findings" /></Route><Route path="/projects/:projectId/history"><ProjectPage section="history" /></Route><Route path="/projects/:projectId"><ProjectPage /></Route><Route component={() => <div className="p-10">Not found</div>} /></Switch>;
 }
 
 export default function App() {
