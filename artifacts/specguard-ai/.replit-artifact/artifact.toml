@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SPECguard AI"
+description = "An AI-powered requirements intelligence workspace that analyzes software documents, traces evidence, detects contradictions, maps dependencies, predicts change impact, and recommends risk-aware resolutions for engineering teams."
+version = "1.0.0"
+id = "artifacts/specguard-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22681
+
+[services.development]
+run = "pnpm --filter @workspace/specguard-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/specguard-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/specguard-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22681"
+BASE_PATH = "/"

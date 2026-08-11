@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: specguard
+      POSTGRES_USER: specguard
+      POSTGRES_PASSWORD: specguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - specguard-postgres:/var/lib/postgresql/data
+
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    ports:
+      - "8001:8000"
+    volumes:
+      - specguard-chroma:/chroma/chroma
+
+  engine:
+    build: ./services/specguard-engine
+    environment:
+      PORT: 8000
+      DATABASE_URL: postgresql://specguard:specguard@postgres:5432/specguard
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - chromadb
+
+volumes:
+  specguard-postgres:
+  specguard-chroma:

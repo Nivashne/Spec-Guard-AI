@@ -1,0 +1,1 @@
+- [Artifact build environment](artifact-build-env.md) — root web builds need explicit PORT and BASE_PATH outside managed workflows.

@@ -1,22 +1,23 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SPECguard AI requirements intelligence API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: projects
+  - name: documents
+  - name: analyses
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +25,411 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Sign in to SPECguard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthInput"
+      responses:
+        "200":
+          description: Authenticated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "401":
+          description: Invalid credentials
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Create a SPECguard account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get the current signed-in user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /projects:
+    get:
+      operationId: getProjects
+      tags: [projects]
+      summary: List projects for the current user
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get one project
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+  /projects/{projectId}/summary:
+    get:
+      operationId: getProjectSummary
+      tags: [projects]
+      summary: Get dashboard metrics for a project
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Project summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSummary"
+  /projects/{projectId}/documents:
+    get:
+      operationId: getDocuments
+      tags: [documents]
+      summary: List project documents
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+    post:
+      operationId: createDocument
+      tags: [documents]
+      summary: Add a document for analysis
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentInput"
+      responses:
+        "201":
+          description: Created document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+  /projects/{projectId}/analyses:
+    get:
+      operationId: getAnalyses
+      tags: [analyses]
+      summary: List analysis history
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Analysis"
+    post:
+      operationId: createAnalysis
+      tags: [analyses]
+      summary: Run the document analysis pipeline
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisInput"
+      responses:
+        "201":
+          description: Analysis report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+  /projects/{projectId}/analyses/{analysisId}:
+    get:
+      operationId: getAnalysis
+      tags: [analyses]
+      summary: Get a full analysis report
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+        - $ref: "#/components/parameters/AnalysisId"
+      responses:
+        "200":
+          description: Analysis report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
 components:
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+    AnalysisId:
+      name: analysisId
+      in: path
+      required: true
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        status: { type: string }
+      required: [status]
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        initials: { type: string }
+      required: [id, email, name, initials]
+    AuthInput:
+      type: object
+      properties:
+        email: { type: string, minLength: 3 }
+        password: { type: string, minLength: 8 }
+      required: [email, password]
+    RegisterInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, minLength: 3 }
+        password: { type: string, minLength: 8 }
+      required: [name, email, password]
+    AuthSession:
+      type: object
+      properties:
+        token: { type: string }
+        user:
+          $ref: "#/components/schemas/User"
+      required: [token, user]
+    ProjectInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        repository: { type: ["string", "null"] }
+      required: [name, description]
+    Project:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        repository: { type: ["string", "null"] }
+        documentCount: { type: number }
+        findingCount: { type: number }
+        riskScore: { type: number }
+        updatedAt: { type: string }
+      required: [id, name, description, repository, documentCount, findingCount, riskScore, updatedAt]
+    ProjectSummary:
+      type: object
+      properties:
+        project:
+          $ref: "#/components/schemas/Project"
+        totalRequirements: { type: number }
+        contradictions: { type: number }
+        criticalFindings: { type: number }
+        avgConfidence: { type: number }
+        lastRunAt: { type: ["string", "null"] }
+        trend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+      required: [project, totalRequirements, contradictions, criticalFindings, avgConfidence, lastRunAt, trend]
+    TrendPoint:
+      type: object
+      properties:
+        label: { type: string }
+        score: { type: number }
+        findings: { type: number }
+      required: [label, score, findings]
+    DocumentInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        type: { type: string }
+        content: { type: string, minLength: 20 }
+        pageCount: { type: number, minimum: 1 }
+      required: [name, type, content]
+    Document:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        type: { type: string }
+        size: { type: string }
+        pageCount: { type: number }
+        status: { type: string }
+        uploadedAt: { type: string }
+        requirementCount: { type: number }
+      required: [id, projectId, name, type, size, pageCount, status, uploadedAt, requirementCount]
+    AnalysisInput:
+      type: object
+      properties:
+        documentIds:
+          type: array
+          items: { type: string }
+        focus: { type: ["string", "null"] }
+    Analysis:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        duration: { type: string }
+        requirementsExtracted: { type: number }
+        riskScore: { type: number }
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+        graph:
+          $ref: "#/components/schemas/DependencyGraph"
+        agentRuns:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentRun"
+      required: [id, projectId, status, createdAt, duration, requirementsExtracted, riskScore, findings, graph, agentRuns]
+    Finding:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        severity: { type: string }
+        confidence: { type: number }
+        status: { type: string }
+        components:
+          type: array
+          items: { type: string }
+        chain:
+          type: array
+          items: { type: string }
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/Evidence"
+        resolutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resolution"
+      required: [id, title, summary, severity, confidence, status, components, chain, evidence, resolutions]
+    Evidence:
+      type: object
+      properties:
+        document: { type: string }
+        page: { type: number }
+        quote: { type: string }
+        requirement: { type: string }
+      required: [document, page, quote, requirement]
+    Resolution:
+      type: object
+      properties:
+        label: { type: string }
+        description: { type: string }
+        confidence: { type: number }
+        effort: { type: string }
+        recommended: { type: boolean }
+      required: [label, description, confidence, effort, recommended]
+    DependencyGraph:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+      required: [nodes, edges]
+    GraphNode:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        kind: { type: string }
+        risk: { type: string }
+      required: [id, label, kind, risk]
+    GraphEdge:
+      type: object
+      properties:
+        source: { type: string }
+        target: { type: string }
+        label: { type: string }
+      required: [source, target, label]
+    AgentRun:
+      type: object
+      properties:
+        name: { type: string }
+        status: { type: string }
+        detail: { type: string }
+        duration: { type: string }
+      required: [name, status, detail, duration]

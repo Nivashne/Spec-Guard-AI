@@ -1,0 +1,9 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+langchain-core==0.3.28
+langgraph==0.2.60
+chromadb==0.5.23
+psycopg[binary]==3.2.3
+PyJWT==2.10.1
+python-multipart==0.0.20
