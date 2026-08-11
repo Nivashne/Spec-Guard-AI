@@ -1,0 +1,9 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "5ho4HMvw2g4tJOlBq2ByN"
+uri = "file://demo/specguard-atlas-checkout-requirements.md"
+type = "text"
+title = "SPECguard demo requirements document"
+description = "A fictional Atlas Checkout Platform document with intentional contradictions about MFA, HTTP status codes, data retention, payment failure behavior, fraud availability, and component dependencies."
