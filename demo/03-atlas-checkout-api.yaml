@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Atlas Checkout API
+  version: 1.4.0
+  description: Fictional API specification for SPECguard demonstration.
+
+paths:
+  /checkout/orders:
+    post:
+      summary: Create a checkout order
+      description: Creates an order and returns a pending payment state.
+      responses:
+        "200":
+          description: Order accepted for payment processing
+        "400":
+          description: Invalid checkout data
+        "503":
+          description: Payment provider unavailable
+      x-requirements:
+        - The endpoint must return HTTP 200 for successful order creation.
+        - The order status must be pending until payment confirmation.
+        - The request may be submitted by a guest shopper.
+
+  /checkout/orders/{orderId}/confirm:
+    post:
+      summary: Confirm payment for an order
+      responses:
+        "201":
+          description: Payment confirmed and order created
+        "409":
+          description: Payment already confirmed
+      x-requirements:
+        - The endpoint must publish OrderPaid after confirmation.
+        - The endpoint must return the order number immediately.
+
+components:
+  schemas:
+    CheckoutRequest:
+      type: object
+      required:
+        - email
+        - paymentToken
+      properties:
+        email:
+          type: string
+        paymentToken:
+          type: string
+        deviceFingerprint:
+          type: string

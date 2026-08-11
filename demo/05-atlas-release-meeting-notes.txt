@@ -1,0 +1,27 @@
+Atlas Checkout — Release Planning Meeting Notes
+Date: 2026-08-11
+Attendees: Product, Engineering, Security, Finance, Support
+
+Decisions and open questions:
+
+1. Product wants guest checkout with no account creation.
+2. Security says administrators must use MFA, but Support requested a temporary
+   MFA bypass for the first release. No final decision was recorded.
+3. The mobile team already implemented HTTP 200 handling for order creation.
+4. The web team expects HTTP 201 because that is the standard for a newly created order.
+5. Engineering proposed continuing checkout when the Fraud service is unavailable.
+6. Security rejected automatic approval when fraud is unavailable and proposed manual review.
+7. Finance requires invoices to be retained for seven years.
+8. Product assumed all operational order records can be deleted after 30 days.
+9. The Payment provider team said a pending order can be created while the provider is down.
+10. Product wants shoppers to see a successful confirmation even when payment is still pending.
+11. Engineering said the confirmation should say "Payment processing" rather than "Paid".
+12. The team agreed that someone must decide the final behavior before release.
+
+Action items:
+
+- Product owner: decide HTTP 200 versus HTTP 201.
+- Security owner: decide whether any MFA exception is allowed.
+- Finance owner: define which records belong in the seven-year archive.
+- Engineering owner: define the fraud outage behavior.
+- QA owner: add tests for payment-provider and fraud-service outages.

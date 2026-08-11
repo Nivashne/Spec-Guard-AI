@@ -7,3 +7,38 @@ uri = "file://demo/specguard-atlas-checkout-requirements.md"
 type = "text"
 title = "SPECguard demo requirements document"
 description = "A fictional Atlas Checkout Platform document with intentional contradictions about MFA, HTTP status codes, data retention, payment failure behavior, fraud availability, and component dependencies."
+
+[[outputs]]
+id = "5OrdmkqlJLLAUEoyQ_n2-"
+uri = "file://demo/01-atlas-product-requirements.md"
+type = "text"
+title = "1. Product requirements"
+description = "Customer checkout, payments, fraud, performance, and data requirements."
+
+[[outputs]]
+id = "U-EYaPfLJXN6DMm21tgx_"
+uri = "file://demo/02-atlas-security-policy.md"
+type = "text"
+title = "2. Security policy"
+description = "Administrator MFA, guest identity, payment security, retention, and fraud rules."
+
+[[outputs]]
+id = "bi7qxFG0L3b44G5oPNkOG"
+uri = "file://demo/03-atlas-checkout-api.yaml"
+type = "unspecified"
+title = "3. Checkout API specification"
+description = "Fictional OpenAPI YAML with response codes and checkout endpoint rules."
+
+[[outputs]]
+id = "nozogSr4pxEZCmL-g9_L5"
+uri = "file://demo/04-atlas-system-architecture.md"
+type = "text"
+title = "4. System architecture notes"
+description = "Service flow, outage behavior, storage, retention, and dependency relationships."
+
+[[outputs]]
+id = "Oh4-0QVOAaX6BJa6d4wYO"
+uri = "file://demo/05-atlas-release-meeting-notes.txt"
+type = "text"
+title = "5. Release meeting notes"
+description = "Product, security, finance, and engineering decisions plus unresolved questions."
